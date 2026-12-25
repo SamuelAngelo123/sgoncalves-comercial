@@ -3,6 +3,43 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
 root.classList.add('js');
 
+// Tema claro e escuro. O script do <head> já aplicou o tema inicial.
+const themeKey = 'sg-landing-theme';
+const themeButton = $('.theme');
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+function savedTheme() {
+  try { return localStorage.getItem(themeKey); } catch { return null; }
+}
+function paintShot(img) {
+  const src = root.dataset.theme === 'dark' ? img.dataset.dark : img.dataset.light;
+  if (img.getAttribute('src') !== src) img.src = src;
+}
+// Sem a versão escura, a captura clara continua no lugar
+function watchShot(img) {
+  img.addEventListener('error', () => {
+    if (img.getAttribute('src') === img.dataset.dark) img.src = img.dataset.light;
+  });
+}
+function setTheme(theme) {
+  const dark = theme === 'dark';
+  if (dark) root.dataset.theme = 'dark';
+  else delete root.dataset.theme;
+  $('meta[name="theme-color"]').content = dark ? '#08111b' : '#00284a';
+  themeButton.setAttribute('aria-pressed', String(dark));
+  $$('img[data-dark]').forEach(paintShot); // inclui a imagem ampliada, se estiver aberta
+}
+$$('img[data-dark]').forEach(watchShot);
+setTheme(root.dataset.theme);
+themeButton.addEventListener('click', () => {
+  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem(themeKey, theme); } catch { /* vale só para esta visita */ }
+  setTheme(theme);
+});
+// Acompanha o aparelho enquanto a pessoa não escolher, e a escolha feita em outra aba
+const syncTheme = () => setTheme(savedTheme() || (systemDark.matches ? 'dark' : 'light'));
+systemDark.addEventListener('change', syncTheme);
+addEventListener('storage', (e) => { if (e.key === themeKey) syncTheme(); });
+
 // Menu no celular
 const menu = $('.menu');
 const nav = $('#nav');
@@ -60,7 +97,9 @@ const stage = $('.lb-stage', box);
 function openShot(figure) {
   const source = $('img', figure);
   const img = new Image(2720, 1700);
-  img.src = source.src;
+  Object.assign(img.dataset, { light: source.dataset.light, dark: source.dataset.dark });
+  watchShot(img);
+  img.src = source.getAttribute('src');
   img.alt = source.alt;
   $('#lightbox-titulo').textContent = $('.zoom', figure).dataset.zoom;
   stage.replaceChildren(img);
