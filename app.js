@@ -24,7 +24,7 @@ function setTheme(theme) {
   const dark = theme === 'dark';
   if (dark) root.dataset.theme = 'dark';
   else delete root.dataset.theme;
-  $('meta[name="theme-color"]').content = dark ? '#08111b' : '#00284a';
+  $('meta[name="theme-color"]').content = dark ? '#131314' : '#f6f6f7';
   themeButton.setAttribute('aria-pressed', String(dark));
   $$('img[data-dark]').forEach(paintShot); // inclui a imagem ampliada, se estiver aberta
 }
